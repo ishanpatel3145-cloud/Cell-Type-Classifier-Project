@@ -1,0 +1,29 @@
+These are all the notes I took on this project.
+n_obs = cells (2700)
+n_var = genes (32738)
+adata = (cells, genes)
+
+Entry[cells, genes] = how much mRNA of the gene was located in the cell
+From this, we can classify by cell type (e.g. T cell, B cell, etc.), which is the goal.
+This dataset is a sparse matrix because there are 2286884 elements out of 2700*32738 = 88392600 possible points, meaning ~2.6% of possible points are filled and ~97.4% of the matrix is 0
+The processed dataset has 8 categories: CD4 T cells, CD14+ Monocytes, B cells, CD8 T cells, NK cells, FCGR3A+ monocytes, dendritic cells, megakaryocytes (from most to least)
+By matching the annotation from the processed dataset to the unprocessed one using reindex, I gain an extra layer of metadata in n_obs. Also, this lets me do the preprocessing myself. I removed megakaryocytes since there weren’t enough to stratify the data into a 70:15:15 split.
+
+For the logistic regression models, there were all-around good results with PCA being negligibly higher (0.3%). One trend that would keep emerging is that CD4 T cells were confused with CD8 T cells, even in RF (random forest) and KNN (K-nearest neighbors). Other than that, Dendritic cells only had an F1 of about 91%. 
+
+For the KNN models, HVG was about 30% lower accuracy than PCA. I assume this is because the amount of genes was 40x higher in HVG than PCA, which caused a lot of problems. 
+
+For the RF models, PCA was 3% higher than HVG. For RF HVG, FCGR3A+ monocytes were commonly confused with CD14+ monocytes and dendritic cells were confused with CD14+ monocytes. 
+
+LogReg PCA and RF PCA had the highest accuracy and KNN had the least. The T cells being confused makes sense since they are both T cells and presumably biologically similar.
+
+You can’t use PCA for feature extraction since PCA works by combining multiple genes into groups (50 in this case).
+
+For B-cells, MS4A1 and VPREB3 were found on Human Protein Atlas and by feature importance.
+For Dendritic cells, my model's top gene CST3 is officially classified by the Human Protein Atlas as part of the "Dendritic cells – Antigen presentation" expression cluster, and HPA's own nearest-neighbor genes for CST3 closely match the rest of my model's top features.
+For B cells the strongest negative gene was IL32, for CD14+ Monocytes it was FCER1A , for CD4 T cells it was NKG7, for CD8 T cells it was IGFBP7, for Dendritic cells it was CDA , for FCGR3A+ Monocytes it was LGALS2 , and for NK cells it was RPL13. 
+
+For B cells the strongest positive gene was CD79A, for CD14+ Monocytes it was LGALS2, for CD4 T cells it was LTB, for CD8 T cells it was CCL5, for Dendritic cells it was FCER1A, for FCGR3A+ Monocytes it was FCGR3A itself, and for NK cells it was GNLY.
+For the annotated Kang dataset, performance dropped to 76% from 96% using logreg hvg. It did the best for CD4 T cells and the worst for dendritic cells.
+For the stimulated Kang dataset, performance dropped to 65% from 96% using logreg hvg. It did the best for CD4 T cells and the worst for dendritic cells.
+The stimulated Kang dataset likely dropped because of IFN-ꞵ, which messed up gene expression, most notably in CD14+ monocytes
